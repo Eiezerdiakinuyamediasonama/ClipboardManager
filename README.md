@@ -1,0 +1,57 @@
+# ClipboardManager
+
+A Windows clipboard history for **text and images**, with **one-key screenshots** and a way to **paste several items at once, in the order I choose**. Written in Python with the help of Claude (AI).
+
+## Why I built it
+
+I work with AI chats (Claude, ChatGPT) all day, and I constantly move things into them: screenshots of my screen, error messages, links, bits of text. Windows didn't make that easy:
+
+- **Windows' clipboard (Ctrl+V) only keeps the last thing you copied.** Copy something new and the previous one is gone.
+- **Windows' own history (Win+V) can only paste one item at a time.** To send 5 screenshots and 3 texts, I had to open it, pick one, paste, and repeat 8 times.
+- **Taking a screenshot of my PC took several steps:** open the Snipping Tool or press a key, then find the file, then copy it, then paste it.
+- **The order mattered.** When I explain a problem to an AI, I want "screenshot 1, then my question, then screenshot 2", not a random mix.
+
+So I built my own tool: **everything I copy or capture is kept, and I can send a whole batch, in the right order, with one click.**
+
+## What it does
+
+- **Full history of everything you copy**, text **and** images, saved on disk, so it's still there after a restart (unlimited by default; a limit can be set).
+- **Open it anywhere with Win+J** (or Ctrl+Alt+V). It closes when you click elsewhere or press Esc, like Windows' own Win+V.
+- **Click an item: it's pasted right away** in the window you were using.
+- **Multiple selection:** tick "Sélection multiple", click several items (texts and/or images). Each gets a **number (1, 2, 3…)** showing the paste order. Then click **"Coller"** and they're all pasted for you, one after the other.
+- **Paste order:** the order of my clicks, top to bottom, or bottom to top.
+- **"One message per item" mode:** in a chat, it presses **Enter between items** so each one becomes its own message, but **never after the last one**, so I always check before sending.
+- **Paste speed:** Fast, Normal or Careful (slow). Images take longer to appear in a chat before they can be sent, so the tool waits longer after an image.
+- **Separator between texts** (new line, space, nothing, blank line) when several texts are pasted together.
+- **Screenshots in one key:** **PrtSc** (or Ctrl+Alt+S, Win+Y) captures the whole screen, saves it in `Pictures\Screenshots` like Windows does, **adds it to the history and puts it on the clipboard**, ready to paste. A small "Capture enregistrée" message confirms it.
+- **Delete** one item (its cross), a selection, or everything.
+
+## How it works
+
+| Part | What it does |
+| --- | --- |
+| Clipboard watcher | Checks the Windows clipboard every 0.4 s and saves anything new (text or image) to the history |
+| Global hotkeys | Registers Win+J / Ctrl+Alt+V (open) and PrtSc / Ctrl+Alt+S / Win+Y (screenshot) with Windows |
+| Paste engine | Puts each item back on the clipboard, then simulates Ctrl+V (and Enter, if chosen) in the previous window, with small delays |
+| Storage | History in `%APPDATA%\clipboard_manager\history.json`, images as PNG files next to it |
+| Window | A small Tkinter window with image thumbnails, numbers for the order, and buttons |
+
+## Install and run
+
+Requirements: Windows 10/11 and Python 3.
+
+1. Install the one library it needs:
+   ```
+   pip install pillow
+   ```
+2. Double-click **`Lancer.bat`** (it starts the tool in the background), or run:
+   ```
+   python clipboard_manager.py
+   ```
+3. Press **Win+J** to open the history, or **PrtSc** to take a screenshot.
+
+To start it with Windows, put a shortcut to `Lancer.bat` in the Startup folder (`Win+R`, then type `shell:startup`).
+
+## What I learned
+
+How the Windows clipboard works underneath (text and image formats), registering global keyboard shortcuts, simulating key presses, building a small desktop window in Python (Tkinter), saving data to disk, and timing problems: pasting too fast into a chat makes images get lost, so the tool needed adjustable delays.
