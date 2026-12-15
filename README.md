@@ -23,8 +23,29 @@ So I built my own tool: **everything I copy or capture is kept, and I can send a
 - **"One message per item" mode:** in a chat, it presses **Enter between items** so each one becomes its own message, but **never after the last one**, so I always check before sending.
 - **Paste speed:** Fast, Normal or Careful (slow). Images take longer to appear in a chat before they can be sent, so the tool waits longer after an image.
 - **Separator between texts** (new line, space, nothing, blank line) when several texts are pasted together.
-- **Screenshots in one key:** **PrtSc** (or Ctrl+Alt+S, Win+Y) captures the whole screen, saves it in `Pictures\Screenshots` like Windows does, **adds it to the history and puts it on the clipboard**, ready to paste. A small "Capture enregistrée" message confirms it.
+- **Screenshots straight to the clipboard: Win+Y** (also PrtSc or Ctrl+Alt+S). See below.
 - **Delete** one item (its cross), a selection, or everything.
+
+## My favorite part: Win+Y, a screenshot ready to paste in one move
+
+After the clipboard history worked, I added my own shortcut: **Win+Y**.
+
+1. I press **Win+Y** on any screen.
+2. The tool captures the whole screen and puts the image **directly on the clipboard**. A small "Capture enregistrée" message confirms it.
+3. I go wherever I want (a chat, an email, a document) and press **Ctrl+V**. The screenshot is pasted.
+
+I don't even have to open the clipboard window (Win+J). The capture is also saved in `Pictures\Screenshots` and kept in the history, so I can find it again later.
+
+**Compared with Windows' own way:**
+
+| Windows (Win+Shift+S) | My tool (Win+Y) |
+| --- | --- |
+| Press the shortcut, then **drag to select an area** (or pick full screen) | Press Win+Y. That's it, the whole screen is captured |
+| Often opens the Snipping Tool or a notification to click | Nothing to click |
+| Then paste with Ctrl+V | Then paste with Ctrl+V |
+| Not kept in a history you can reuse | Kept in the history with everything else I copied |
+
+**2 keys, then paste.** It's the same idea as my [ScreenshotButton](https://github.com/Eiezerdiakinuyamediasonama/ScreenshotButton) app for my phone: cut every extra step out of a task I do dozens of times a day.
 
 ## How it works
 
