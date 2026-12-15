@@ -1,12 +1,12 @@
 # ClipboardManager
 
-A Windows clipboard history for **text and images**, with **one-key screenshots** and a way to **paste several items at once, in the order I choose**. Written in Python with the help of Claude (AI).
+A Windows clipboard history for **text, images and files** (documents, audio, videos, folders), with **one-key screenshots** and a way to **paste several items at once, in the order I choose**. Written in Python with the help of Claude (AI).
 
 ## See it working
 
-<img src="docs/batch-paste.gif" width="640" alt="Several clipboard items pasted one after another into a chat, each as its own message">
+<img src="docs/demo.gif" width="640" alt="The clipboard window: items numbered 1 to 5 in click order, speed and order menus, then everything pasted into a chat">
 
-*A batch paste in "one message per item" mode: I selected several screenshots and texts in the history, clicked "Coller", and the tool pasted them into the chat one after another, each as its own message, at its own speed. The content is blurred on purpose because these were my personal messages.*
+*A real run (sped up 1.5×): I open the history, tick "Sélection multiple" and click items (my resume file, a link, screenshots, an audio file). Each gets a number showing the paste order. I check the speed and order menus, then click one button and everything is pasted into the chat for me. My contacts and phone number are cut out, and a private link is blurred for a few seconds.*
 
 ## Why I built it
 
@@ -21,13 +21,15 @@ So I built my own tool: **everything I copy or capture is kept, and I can send a
 
 ## What it does
 
-- **Full history of everything you copy**, text **and** images, saved on disk, so it's still there after a restart (unlimited by default; a limit can be set).
+- **Full history of everything you copy**: text, images, and **files** copied in File Explorer (documents, audio, videos, whole folders), saved on disk, so it's still there after a restart (unlimited by default; a limit can be set).
 - **Open it anywhere with Win+J** (or Ctrl+Alt+V). It closes when you click elsewhere or press Esc, like Windows' own Win+V.
 - **Click an item: it's pasted right away** in the window you were using.
-- **Multiple selection:** tick "Sélection multiple", click several items (texts and/or images). Each gets a **number (1, 2, 3…)** showing the paste order. Then click **"Coller"** and they're all pasted for you, one after the other.
+- **Files show as cards** with their type, name and size, for example `[Fichier] Resume.docx (37 Ko)` or `[Video] clip.mp4 (2.5 Mo)`. Clicking the card pastes the real file, like a Ctrl+C / Ctrl+V in File Explorer. Several files copied together stay on one card. Only the file's **location** is kept, not a copy, so if you move or delete the original, the tool says "Fichier introuvable" and skips it.
+- **Multiple selection:** tick "Sélection multiple", click several items (texts, images and/or files). Each gets a **number (1, 2, 3…)** showing the paste order. Then pick one of two buttons:
+  - **"Coller tout ensemble"** (or Enter): pastes everything into the message box, **without sending**, so I can check it first.
+  - **"Envoyer un par un"**: pastes each item and presses **Enter after each one, the last one included**, so in a chat every item becomes its own sent message.
 - **Paste order:** the order of my clicks, top to bottom, or bottom to top.
-- **"One message per item" mode:** in a chat, it presses **Enter between items** so each one becomes its own message, but **never after the last one**, so I always check before sending.
-- **Paste speed:** Fast, Normal or Careful (slow). Images take longer to appear in a chat before they can be sent, so the tool waits longer after an image.
+- **Paste speed:** Fast, Normal or Careful (slow). Images and files take longer to appear in a chat before they can be sent, so the tool waits longer after them.
 - **Separator between texts** (new line, space, nothing, blank line) when several texts are pasted together.
 - **Screenshots straight to the clipboard: Win+Y** (also PrtSc or Ctrl+Alt+S). See below.
 - **Delete** one item (its cross), a selection, or everything.
@@ -42,7 +44,7 @@ So I built my own tool: **everything I copy or capture is kept, and I can send a
 | PrtSc | Same screenshot, one key |
 | Ctrl+Alt+S | Same screenshot (my first screenshot shortcut, kept as a backup) |
 | Esc, or clicking elsewhere | Closes the history window |
-| Enter | In "Sélection multiple" mode, pastes all the numbered items (same as the "Coller" button) |
+| Enter | In "Sélection multiple" mode, pastes all the numbered items together without sending (same as "Coller tout ensemble") |
 
 **Why two shortcuts for the same thing?** My first versions used **Ctrl+Alt+V** to open the history and **Ctrl+Alt+S** for screenshots. They worked, but they need **three keys pressed at the same time**, which is slow and awkward for something I do all day. So I added shorter, **two-key** shortcuts: **Win+J** to open the history and **Win+Y** for screenshots. I chose them because Windows doesn't already use them. I kept the old three-key shortcuts as backups, in case another app takes Win+J or Win+Y.
 
@@ -73,10 +75,10 @@ I don't even have to open the clipboard window (Win+J). The capture is also save
 
 | Part | What it does |
 | --- | --- |
-| Clipboard watcher | Checks the Windows clipboard every 0.4 s and saves anything new (text or image) to the history |
+| Clipboard watcher | Checks the Windows clipboard every 0.4 s and saves anything new (text, image, or copied files) to the history |
 | Global hotkeys | Registers Win+J / Ctrl+Alt+V (open) and PrtSc / Ctrl+Alt+S / Win+Y (screenshot) with Windows |
-| Paste engine | Puts each item back on the clipboard, then simulates Ctrl+V (and Enter, if chosen) in the previous window, with small delays |
-| Storage | History in `%APPDATA%\clipboard_manager\history.json`, images as PNG files next to it |
+| Paste engine | Puts each item back on the clipboard (text, image, or the files themselves), then simulates Ctrl+V (and Enter, for "Envoyer un par un") in the previous window, with small delays |
+| Storage | History in `%APPDATA%\clipboard_manager\history.json`, images as PNG files next to it. For copied files, only their location is saved |
 | Window | A small Tkinter window with image thumbnails, numbers for the order, and buttons |
 
 ## Install and run
@@ -97,4 +99,4 @@ To start it with Windows, put a shortcut to `Lancer.bat` in the Startup folder (
 
 ## What I learned
 
-How the Windows clipboard works underneath (text and image formats), registering global keyboard shortcuts, simulating key presses, building a small desktop window in Python (Tkinter), saving data to disk, and timing problems: pasting too fast into a chat makes images get lost, so the tool needed adjustable delays.
+How the Windows clipboard works underneath (text, image and file formats), registering global keyboard shortcuts, simulating key presses, building a small desktop window in Python (Tkinter), saving data to disk, and timing problems: pasting too fast into a chat makes images get lost, so the tool needed adjustable delays.

@@ -1,12 +1,16 @@
 """
-Gestionnaire de presse-papiers (Windows) - historique de 50 elements, textes + images.
+Gestionnaire de presse-papiers (Windows) - historique illimite : textes, images, fichiers, videos, dossiers.
 
 Lancement : double-clic sur Lancer.bat  (ou : python clipboard_manager.py)
 Ouvrir la fenetre : Win+J  (ou Ctrl+Alt+V)
+Capture d'ecran   : Win+Y  (ou Ctrl+Alt+S)
+Fichiers : seul leur emplacement est garde ; un fichier deplace ou supprime ne peut plus etre colle.
 
   - Clic sur un element        -> il est colle tout de suite dans la fenetre d'avant.
   - "Selection multiple" coche -> on clique plusieurs elements (textes et/ou images),
-                                  les numeros donnent l'ordre, puis bouton "Coller".
+                                  les numeros donnent l'ordre, puis
+                                  "Coller tout ensemble" (ou Entree : rien n'est envoye) ou
+                                  "Envoyer un par un" (chaque element devient un message, dernier compris).
   - Croix sur un element       -> le supprime.   "Tout selectionner" + "Supprimer" -> vide l'historique.
   - Echap ou clic ailleurs     -> ferme la fenetre.
 """
@@ -235,6 +239,36 @@ def set_image(img):
     return put_on_clipboard(CF_DIB, buf.getvalue()[14:])  # sans l'en-tete de fichier BMP
 
 
+def set_files(paths):
+    """Met des fichiers dans le presse-papiers (CF_HDROP), comme un Ctrl+C dans l'Explorateur."""
+    header = (20).to_bytes(4, "little") + bytes(12) + (1).to_bytes(4, "little")  # DROPFILES, chemins en UTF-16
+    names = "".join(p + chr(0) for p in paths) + chr(0)
+    return put_on_clipboard(15, header + names.encode("utf-16-le"))
+
+
+def describe_files(paths):
+    """Texte d'une carte : type, nom(s) et taille. Les fichiers restent a leur emplacement d'origine."""
+    videos = (".mp4", ".mov", ".avi", ".mkv", ".webm", ".wmv", ".m4v")
+    lines = []
+    for p in paths[:3]:
+        name = os.path.basename(p.rstrip("\\/")) or p
+        try:
+            if os.path.isdir(p):
+                kind, size = "Dossier", ""
+            else:
+                kind = "Video" if p.lower().endswith(videos) else "Fichier"
+                n = os.path.getsize(p)
+                size = f"  ({n / 1048576:.1f} Mo)" if n >= 1048576 else f"  ({max(1, n // 1024)} Ko)"
+        except OSError:
+            kind, size = "Introuvable", ""
+        if len(name) > 45:
+            name = name[:30] + "..." + name[-12:]
+        lines.append(f"[{kind}] {name}{size}")
+    if len(paths) > 3:
+        lines.append(f"+ {len(paths) - 3} autre(s)")
+    return chr(10).join(lines)
+
+
 class App:
     BG, CARD, HOVER, ACCENT, TXT, SUB = "#f3f3f3", "#ffffff", "#ebebeb", "#0067c0", "#1b1b1b", "#6b6b6b"
     W, H = 400, 630
@@ -288,11 +322,16 @@ class App:
         # barre du bas (visible seulement en mode selection multiple) : packee d'abord pour rester en bas
         self.bottom = tk.Frame(self.root, bg=self.BG)
         self.speed = tk.StringVar(value=self.load_settings().get("speed", "Normal") if self.load_settings().get("speed") in SPEEDS else "Normal")
-        self.separate = tk.BooleanVar(value=self.load_settings().get("separate", False))
-        tk.Checkbutton(self.bottom, text="Un message par element (Entree entre eux, jamais apres le dernier)",
-                       variable=self.separate, command=self.save_settings, anchor="w",
-                       bg="#dbeafe", activebackground="#dbeafe", fg=self.TXT, font=("Segoe UI", 9, "bold"),
-                       cursor="hand2", pady=4).pack(fill="x", padx=10, pady=(4, 6))
+        # deux boutons distincts : aucun mode n'est memorise, "tout ensemble" reste le choix normal
+        self.btn_go = tk.Button(self.bottom, text="Coller tout ensemble", bg=self.ACCENT, fg="white",
+                                activebackground="#005a9e", activeforeground="white", relief="flat",
+                                font=("Segoe UI", 10, "bold"), cursor="hand2", pady=6, command=self.paste_ordered)
+        self.btn_go.pack(fill="x", padx=10, pady=(4, 4))
+        self.btn_each = tk.Button(self.bottom, text="Envoyer un par un", bg="#107c41", fg="white",
+                                  activebackground="#0b5c30", activeforeground="white", relief="flat",
+                                  font=("Segoe UI", 10, "bold"), cursor="hand2", pady=6,
+                                  command=lambda: self.paste_ordered(separate=True))
+        self.btn_each.pack(fill="x", padx=10, pady=(0, 6))
         rowv = tk.Frame(self.bottom, bg=self.BG)
         rowv.pack(fill="x", padx=10, pady=(0, 4))
         tk.Label(rowv, text="Vitesse de collage :", bg=self.BG, fg=self.SUB, font=("Segoe UI", 9)).pack(side="left")
@@ -301,7 +340,7 @@ class App:
         cbv.bind("<<ComboboxSelected>>", lambda e: self.save_settings())
         row = tk.Frame(self.bottom, bg=self.BG)
         row.pack(fill="x", padx=10, pady=(0, 4))
-        tk.Label(row, text="Sinon, entre les textes :", bg=self.BG, fg=self.SUB, font=("Segoe UI", 9)).pack(side="left")
+        tk.Label(row, text="Tout ensemble, entre les textes :", bg=self.BG, fg=self.SUB, font=("Segoe UI", 9)).pack(side="left")
         self.sep = tk.StringVar(value="Retour a la ligne")
         ttk.Combobox(row, textvariable=self.sep, values=list(SEPARATORS), state="readonly", width=22).pack(side="left", padx=6)
         row1b = tk.Frame(self.bottom, bg=self.BG)
@@ -313,16 +352,12 @@ class App:
         cb.bind("<<ComboboxSelected>>", lambda e: (self.save_settings(), self.refresh()))
         row2 = tk.Frame(self.bottom, bg=self.BG)
         row2.pack(fill="x", padx=10, pady=(0, 10))
-        self.btn_go = tk.Button(row2, text="Coller", bg=self.ACCENT, fg="white", activebackground="#005a9e",
-                                activeforeground="white", relief="flat", font=("Segoe UI", 10, "bold"),
-                                cursor="hand2", pady=6, command=self.paste_ordered)
-        self.btn_go.pack(side="left", fill="x", expand=True)
         self.btn_del = tk.Button(row2, text="Supprimer", bg="#c42b1c", fg="white", activebackground="#a32014",
                                  activeforeground="white", relief="flat", font=("Segoe UI", 10, "bold"),
                                  cursor="hand2", pady=6, command=self.delete_selected)
-        self.btn_del.pack(side="left", padx=(6, 0))
+        self.btn_del.pack(side="left", fill="x", expand=True)
         tk.Button(row2, text="Annuler", relief="flat", bg=self.HOVER, cursor="hand2", pady=6,
-                  command=self.clear_selection).pack(side="left", padx=(6, 0))
+                  command=self.clear_selection).pack(side="left", fill="x", expand=True, padx=(6, 0))
 
         mid = tk.Frame(self.root, bg=self.BG)
         mid.pack(fill="both", expand=True, padx=(10, 4), pady=6)
@@ -368,7 +403,7 @@ class App:
         try:
             with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
                 json.dump({"multi": self.multi.get(), "order": self.order_mode.get(),
-                           "separate": self.separate.get(), "speed": self.speed.get()}, f)
+                           "speed": self.speed.get()}, f)
         except Exception:
             pass
 
@@ -406,11 +441,13 @@ class App:
             more.pack(fill="x", pady=6, padx=(0, 6))
         n = len(self.order)
         if multi:
-            self.hint.config(text="Cliquez les elements, puis Coller (Entree) ou Supprimer. Le numero = ordre de collage.")
+            self.hint.config(text="Cliquez les elements, puis un bouton. Le numero = ordre de collage.")
             self.bottom.pack(fill="x", side="bottom", before=self.mid)
             self.btn_del.config(text=f"Supprimer {n}" if n else "Supprimer", state="normal" if n else "disabled")
-            self.btn_go.config(text=f"Coller {n} element{'s' if n > 1 else ''}  (Entree)" if n else "Coller",
+            self.btn_go.config(text=f"Coller tout ensemble ({n})  -  Entree" if n else "Coller tout ensemble",
                                state="normal" if n else "disabled")
+            self.btn_each.config(text=f"Envoyer un par un ({n} messages)" if n > 1 else "Envoyer un par un",
+                                 state="normal" if n else "disabled")
         else:
             self.hint.config(text="Cliquez sur un element pour le coller.")
             self.bottom.pack_forget()
@@ -440,10 +477,13 @@ class App:
             lab = tk.Label(body, image=t, bg=self.CARD) if t else tk.Label(body, text="[Image]", bg=self.CARD)
             lab.pack(anchor="w")
         else:
-            lines = [l.strip() for l in e["v"].strip().splitlines() if l.strip()][:4]
-            preview = "\n".join(lines)
-            if len(preview) > 160:
-                preview = preview[:157] + "..."
+            if e["t"] == "files":
+                preview = describe_files(e["paths"])
+            else:
+                lines = [l.strip() for l in e["v"].strip().splitlines() if l.strip()][:4]
+                preview = "\n".join(lines)
+                if len(preview) > 160:
+                    preview = preview[:157] + "..."
             lab = tk.Label(body, text=preview, bg=self.CARD, fg=self.TXT, font=("Segoe UI", 10),
                            justify="left", anchor="w", wraplength=270)
             lab.pack(anchor="w", fill="x")
@@ -527,20 +567,18 @@ class App:
                 except OSError:
                     pass
 
-    def paste_ordered(self):
+    def paste_ordered(self, separate=False):
         if not self.order:
             return
         by_key = {e["key"]: e for e in self.history}
         items = [by_key[k] for k in self.ordered_keys() if k in by_key]
-        sep = None if self.separate.get() else SEPARATORS[self.sep.get()]
+        sep = None if separate else SEPARATORS[self.sep.get()]
         steps, group = [], []
         if sep is None:
-            # mode "messages separes" : chaque element est colle puis Entree est envoye
+            # "un par un" : chaque element est colle puis envoye avec Entree, le dernier aussi
             for e in items:
-                steps.append(("text", e["v"]) if e["t"] == "text" else ("image", e["h"]))
+                steps.append(self.step_for(e))
                 steps.append(("enter", None))
-            if steps:
-                steps.pop()  # pas d'Entree apres le dernier : il reste dans la barre, c'est vous qui envoyez
         else:
             # regroupe les textes consecutifs en un seul collage
             for e in items:
@@ -550,7 +588,7 @@ class App:
                     if group:
                         steps.append(("text", sep.join(group) + sep))
                         group = []
-                    steps.append(("image", e["h"]))
+                    steps.append(self.step_for(e))
             if group:
                 steps.append(("text", sep.join(group)))
         self.order = []
@@ -559,6 +597,13 @@ class App:
         if self.prev_hwnd:
             user32.SetForegroundWindow(self.prev_hwnd)
         self.root.after(SPEEDS[self.speed.get()][4], lambda: self.run_steps(steps))
+
+    def step_for(self, e):
+        if e["t"] == "text":
+            return ("text", e["v"])
+        if e["t"] == "files":
+            return ("files", e["paths"])
+        return ("image", e["h"])
 
     def run_steps(self, steps):
         if not steps:
@@ -573,6 +618,15 @@ class App:
             return
         if kind == "text":
             set_text(data)
+        elif kind == "files":
+            found = [p for p in data if os.path.exists(p)]
+            if not found or not set_files(found):
+                self.toast("Fichier introuvable (deplace ou supprime)")
+                rest = steps[1:]
+                if rest and rest[0][0] == "enter":
+                    rest = rest[1:]
+                self.root.after(50, lambda: self.run_steps(rest))
+                return
         else:
             try:
                 set_image(Image.open(os.path.join(IMG_DIR, data + ".png")))
@@ -582,7 +636,7 @@ class App:
         # une image met plus de temps a apparaitre (apercu) avant qu'Entree puisse l'envoyer
         nxt_enter = len(steps) > 1 and steps[1][0] == "enter"
         v = SPEEDS[self.speed.get()]
-        wait = v[1] if (kind == "image" and nxt_enter) else (v[0] if nxt_enter else v[3])
+        wait = v[1] if (kind != "text" and nxt_enter) else (v[0] if nxt_enter else v[3])
         self.root.after(wait, lambda: self.run_steps(steps[1:]))
 
     def send_ctrl_v(self):
@@ -636,20 +690,26 @@ class App:
 
     def read_clipboard(self):
         text, names = read_text_win32()
-        if text:
+        if text and "15" not in names:  # 15 = des fichiers copies
             return {"t": "text", "v": text, "key": "t:" + text}
         try:
             img = ImageGrab.grabclipboard()
         except Exception:
             img = None
-        if isinstance(img, list):  # fichiers copies (ex. Phone Link) : on prend la 1ere image
-            for f in img:
+        if isinstance(img, list):  # fichiers copies : videos, documents, dossiers...
+            paths = [p for p in img if os.path.exists(p)]
+            img = None
+            if len(paths) == 1:  # une seule image (ex. Phone Link) : on garde l'image elle-meme
                 try:
-                    with Image.open(f) as im:
-                        img = im.copy()
-                    break
+                    with Image.open(paths[0]) as im:
+                        if im.format in ("PNG", "JPEG", "BMP", "WEBP"):
+                            img = im.copy()
                 except Exception:
-                    continue
+                    pass
+            if paths and img is None:
+                return {"t": "files", "paths": paths, "key": "f:" + "|".join(paths)}
+        if text:
+            return {"t": "text", "v": text, "key": "t:" + text}
         if not isinstance(img, Image.Image):
             img = read_image_raw(names)
         if not isinstance(img, Image.Image) and self.retries >= 4:
@@ -777,6 +837,9 @@ class App:
                 out.append(e)
             elif e.get("t") == "image" and os.path.exists(os.path.join(IMG_DIR, str(e.get("h")) + ".png")):
                 e["key"] = "i:" + e["h"]
+                out.append(e)
+            elif e.get("t") == "files" and e.get("paths"):
+                e["key"] = "f:" + "|".join(e["paths"])
                 out.append(e)
         return out[:MAX_ITEMS] if MAX_ITEMS else out
 
