@@ -2,6 +2,12 @@
 
 A Windows clipboard history for **text and images**, with **one-key screenshots** and a way to **paste several items at once, in the order I choose**. Written in Python with the help of Claude (AI).
 
+## See it working
+
+<img src="docs/batch-paste.gif" width="640" alt="Several clipboard items pasted one after another into a chat, each as its own message">
+
+*A batch paste in "one message per item" mode: I selected several screenshots and texts in the history, clicked "Coller", and the tool pasted them into the chat one after another, each as its own message, at its own speed. The content is blurred on purpose because these were my personal messages.*
+
 ## Why I built it
 
 I work with AI chats (Claude, ChatGPT) all day, and I constantly move things into them: screenshots of my screen, error messages, links, bits of text. Windows didn't make that easy:
