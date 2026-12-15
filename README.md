@@ -26,6 +26,22 @@ So I built my own tool: **everything I copy or capture is kept, and I can send a
 - **Screenshots straight to the clipboard: Win+Y** (also PrtSc or Ctrl+Alt+S). See below.
 - **Delete** one item (its cross), a selection, or everything.
 
+## Keyboard shortcuts, and why I chose them
+
+| Shortcut | What it does |
+| --- | --- |
+| **Win+J** | Opens the clipboard history |
+| Ctrl+Alt+V | Also opens the history (my first shortcut, kept as a backup) |
+| **Win+Y** | Screenshot of the whole screen, straight to the clipboard |
+| PrtSc | Same screenshot, one key |
+| Ctrl+Alt+S | Same screenshot (my first screenshot shortcut, kept as a backup) |
+| Esc, or clicking elsewhere | Closes the history window |
+| Enter | In "Sélection multiple" mode, pastes all the numbered items (same as the "Coller" button) |
+
+**Why two shortcuts for the same thing?** My first versions used **Ctrl+Alt+V** to open the history and **Ctrl+Alt+S** for screenshots. They worked, but they need **three keys pressed at the same time**, which is slow and awkward for something I do all day. So I added shorter, **two-key** shortcuts: **Win+J** to open the history and **Win+Y** for screenshots. I chose them because Windows doesn't already use them. I kept the old three-key shortcuts as backups, in case another app takes Win+J or Win+Y.
+
+**PrtSc** is the screenshot key Windows already has. When my tool is running, it registers PrtSc too, so it does the same as Win+Y: whole screen, straight to the clipboard, saved in the history. On some Windows 11 PCs, Windows keeps PrtSc for its own Snipping Tool (Settings > Accessibility > Keyboard > "Use the Print screen key to open screen capture"). In that case PrtSc opens Windows' tool instead, and Win+Y is the reliable way.
+
 ## My favorite part: Win+Y, a screenshot ready to paste in one move
 
 After the clipboard history worked, I added my own shortcut: **Win+Y**.
